@@ -10,12 +10,21 @@ import { POST } from './route';
 import { InformeVisadoSchema } from '@/lib/visado-schema';
 
 const URL_API = 'http://localhost/api/analizar';
+const TOKEN_BLOB = 'vercel_blob_rw_abc123_secretoDePrueba';
 let claveOriginal: string | undefined;
+let tokenOriginal: string | undefined;
 
 beforeEach(() => {
   claveOriginal = process.env.GOOGLE_GENERATIVE_AI_API_KEY;
+  tokenOriginal = process.env.BLOB_READ_WRITE_TOKEN;
   delete process.env.GOOGLE_GENERATIVE_AI_API_KEY;
+  process.env.BLOB_READ_WRITE_TOKEN = TOKEN_BLOB;
   del.mockClear();
+});
+
+afterEach(() => {
+  if (tokenOriginal === undefined) delete process.env.BLOB_READ_WRITE_TOKEN;
+  else process.env.BLOB_READ_WRITE_TOKEN = tokenOriginal;
 });
 
 afterEach(() => {
@@ -101,6 +110,8 @@ describe('POST /api/analizar', () => {
       'https://evil.example.com/expedientes/M01.pdf',
       'http://abc.public.blob.vercel-storage.com/expedientes/M01.pdf',
       'https://public.blob.vercel-storage.com.evil.com/M01.pdf',
+      'https://otroalmacen.public.blob.vercel-storage.com/expedientes/M01.pdf',
+      'https://otroalmacen.private.blob.vercel-storage.com/expedientes/M01.pdf',
     ]) {
       await esperarError(
         await POST(peticionJson({ tipoTrabajo: 'edificacion_loe_basico', archivos: [{ url, nombre: 'M01.pdf', tamanoBytes: 10 }] })),
@@ -108,6 +119,65 @@ describe('POST /api/analizar', () => {
         'La URL del archivo «M01.pdf» no es una dirección de Vercel Blob admitida.',
       );
     }
+    expect(fetchEspia).not.toHaveBeenCalled();
+  });
+
+  it('descarga de un almacén privado propio con autorización y borra el blob', async () => {
+    const bytes = await crearPdf(['MEMORIA DESCRIPTIVA']);
+    const fetchEspia = vi.fn<typeof fetch>(async () => new Response(bytes, { status: 200 }));
+    vi.stubGlobal('fetch', fetchEspia);
+    const url = 'https://abc123.private.blob.vercel-storage.com/expedientes/M01-xyz.pdf';
+    const respuesta = await POST(
+      peticionJson({ tipoTrabajo: 'edificacion_loe_basico', archivos: [{ url, nombre: 'M01_MEMORIA DESCRIPTIVA.pdf', tamanoBytes: bytes.byteLength }] }),
+    );
+    expect(respuesta.status).toBe(200);
+    const opciones = fetchEspia.mock.calls[0][1];
+    expect(opciones).toMatchObject({ redirect: 'error' });
+    expect(new Headers(opciones?.headers).get('authorization')).toBe(`Bearer ${TOKEN_BLOB}`);
+    expect(del).toHaveBeenCalledWith([url]);
+  });
+
+  it('no envía el token al descargar de un almacén público', async () => {
+    const bytes = await crearPdf(['MEMORIA DESCRIPTIVA']);
+    const fetchEspia = vi.fn<typeof fetch>(async () => new Response(bytes, { status: 200 }));
+    vi.stubGlobal('fetch', fetchEspia);
+    const url = 'https://abc123.public.blob.vercel-storage.com/expedientes/M01-xyz.pdf';
+    await POST(peticionJson({ tipoTrabajo: 'edificacion_loe_basico', archivos: [{ url, nombre: 'M01.pdf' }] }));
+    expect(new Headers(fetchEspia.mock.calls[0][1]?.headers).get('authorization')).toBeNull();
+  });
+
+  it('borra solo URL del almacén propio aunque falle la validación', async () => {
+    vi.stubGlobal('fetch', vi.fn());
+    const propias = ['https://abc123.public.blob.vercel-storage.com/a.pdf', 'https://abc123.private.blob.vercel-storage.com/b.pdf'];
+    const todas = [...propias, 'https://otro.private.blob.vercel-storage.com/c.pdf', 'https://evil.com/d.pdf'];
+    await POST(peticionJson({ tipoTrabajo: 'nope', archivos: todas.map((url) => ({ url, nombre: 'x.pdf' })) }));
+    expect(del).toHaveBeenCalledWith(propias);
+  });
+
+  it('nunca envía el token a hosts parecidos al almacén privado', async () => {
+    for (const url of [
+      'https://abc123.private.blob.vercel-storage.com./a.pdf',
+      'https://abc123.privаte.blob.vercel-storage.com/a.pdf',
+      'https://abc123.private.blob.vercel-storage.com:8443/a.pdf',
+      'https://u:p@abc123.private.blob.vercel-storage.com/a.pdf',
+    ]) {
+      const fetchEspia = vi.fn();
+      vi.stubGlobal('fetch', fetchEspia);
+      const respuesta = await POST(peticionJson({ tipoTrabajo: 'edificacion_loe_basico', archivos: [{ url, nombre: 'a.pdf' }] }));
+      expect(respuesta.status).toBe(400);
+      expect(fetchEspia).not.toHaveBeenCalled();
+    }
+  });
+
+  it('sin token de Vercel Blob rechaza las URL sin descargarlas', async () => {
+    delete process.env.BLOB_READ_WRITE_TOKEN;
+    const fetchEspia = vi.fn();
+    vi.stubGlobal('fetch', fetchEspia);
+    await esperarError(
+      await POST(peticionJson({ tipoTrabajo: 'edificacion_loe_basico', archivos: [{ url: 'https://abc123.private.blob.vercel-storage.com/a.pdf', nombre: 'a.pdf' }] })),
+      400,
+      'La URL del archivo «a.pdf» no es una dirección de Vercel Blob admitida.',
+    );
     expect(fetchEspia).not.toHaveBeenCalled();
   });
 

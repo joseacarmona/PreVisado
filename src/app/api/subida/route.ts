@@ -29,9 +29,6 @@ export async function POST(request: Request): Promise<Response> {
           addRandomSuffix: true,
         };
       },
-      onUploadCompleted: async () => {
-        // Sin acciones: los blobs se procesan y eliminan en /api/analizar.
-      },
     });
     return Response.json(resultado);
   } catch (error) {

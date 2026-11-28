@@ -24,6 +24,8 @@ import { ficherosExigibles } from '@/lib/catalogo';
 /** Tamaño máximo por fichero admitido por el Colegio (Normas COAJ §2.1). */
 const TAMANO_MAXIMO_MB = 18;
 const BYTES_POR_MB = 1024 * 1024;
+/** Tiempo máximo por archivo para la subida directa a Vercel Blob. */
+const LIMITE_SUBIDA_MS = 5 * 60_000;
 
 type Fase = 'inactivo' | 'subiendo' | 'analizando';
 
@@ -99,11 +101,26 @@ export default function UploadForm({ onResultado }: UploadFormProps) {
         setFase('subiendo');
         const subidos = await Promise.all(
           archivos.map(async (archivo) => {
-            const blob = await upload(`expedientes/${archivo.name}`, archivo, {
-              access: 'public',
-              handleUploadUrl: '/api/subida',
-              contentType: 'application/pdf',
-            });
+            let blob: Awaited<ReturnType<typeof upload>>;
+            try {
+              blob = await upload(`expedientes/${archivo.name}`, archivo, {
+                // Debe coincidir con el tipo del almacén de Vercel Blob; privado por defecto (datos personales).
+                access: process.env.NEXT_PUBLIC_BLOB_ACCESS === 'public' ? 'public' : 'private',
+                handleUploadUrl: '/api/subida',
+                contentType: 'application/pdf',
+                // Evita esperas indefinidas: el SDK reintenta hasta 10 veces ante errores de configuración.
+                abortSignal: AbortSignal.timeout(LIMITE_SUBIDA_MS),
+              });
+            } catch (error) {
+              const nombre = error instanceof Error ? error.name : '';
+              if (/abort|timeout/i.test(nombre)) {
+                throw new Error(
+                  `La subida de «${archivo.name}» no ha terminado en ${LIMITE_SUBIDA_MS / 60_000} minutos. ` +
+                    'Compruebe la conexión y que el tipo de acceso configurado coincide con el del almacén de Vercel Blob.',
+                );
+              }
+              throw error;
+            }
             return { url: blob.url, nombre: archivo.name, tamanoBytes: archivo.size };
           }),
         );

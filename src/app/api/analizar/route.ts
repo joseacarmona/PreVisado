@@ -20,7 +20,7 @@ export const maxDuration = 60;
 
 const MAX_ARCHIVOS = 30;
 const MAX_BYTES_DESCARGA = 25 * 1024 * 1024;
-const SUFIJO_HOST_BLOB = '.public.blob.vercel-storage.com';
+const SUFIJO_HOST_BLOB = '.blob.vercel-storage.com';
 
 const MENSAJES = {
   tipoTrabajo: 'Debe indicar un tipo de trabajo válido.',
@@ -67,28 +67,42 @@ function validarNumero(cantidad: number) {
   if (cantidad > MAX_ARCHIVOS) throw new ErrorPeticion(MENSAJES.demasiados);
 }
 
-/** Protección SSRF: solo se descargan URL https del almacén público de Vercel Blob. */
-function esUrlBlobAdmitida(valor: string): boolean {
+/** Identificador del almacén propio, extraído del token `vercel_blob_rw_<almacén>_<secreto>`. */
+function almacenPropio(): string | null {
+  const m = /^vercel_blob_rw_([a-z0-9]+)_/i.exec(process.env.BLOB_READ_WRITE_TOKEN ?? '');
+  return m ? m[1].toLowerCase() : null;
+}
+
+/**
+ * Protección SSRF: solo se descargan URL https del almacén propio de Vercel Blob, público o privado
+ * (`<almacén>.public|private.blob.vercel-storage.com`). Devuelve el tipo de acceso o null si no se admite.
+ */
+function accesoUrlBlob(valor: string): 'public' | 'private' | null {
+  const almacen = almacenPropio();
+  if (!almacen) return null;
   let url: URL;
   try {
     url = new URL(valor);
   } catch {
-    return false;
+    return null;
   }
-  return (
-    url.protocol === 'https:' &&
-    url.username === '' &&
-    url.password === '' &&
-    url.port === '' &&
-    url.hostname.endsWith(SUFIJO_HOST_BLOB) &&
-    url.hostname.length > SUFIJO_HOST_BLOB.length
-  );
+  if (url.protocol !== 'https:' || url.username !== '' || url.password !== '' || url.port !== '') return null;
+  if (url.hostname === `${almacen}.public${SUFIJO_HOST_BLOB}`) return 'public';
+  if (url.hostname === `${almacen}.private${SUFIJO_HOST_BLOB}`) return 'private';
+  return null;
+}
+
+function esUrlBlobAdmitida(valor: string): boolean {
+  return accesoUrlBlob(valor) !== null;
 }
 
 async function descargarBlob(url: string, nombre: string): Promise<Uint8Array> {
+  // El token solo se envía a los blobs privados del almacén propio (host ya validado).
+  const cabeceras: Record<string, string> =
+    accesoUrlBlob(url) === 'private' ? { authorization: `Bearer ${process.env.BLOB_READ_WRITE_TOKEN}` } : {};
   let respuesta: Response;
   try {
-    respuesta = await fetch(url, { redirect: 'error', cache: 'no-store' });
+    respuesta = await fetch(url, { redirect: 'error', cache: 'no-store', headers: cabeceras });
   } catch {
     throw new ErrorPeticion(MENSAJES.descarga(nombre));
   }

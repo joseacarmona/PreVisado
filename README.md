@@ -46,6 +46,7 @@ NEXT_PUBLIC_SUBIDA_BLOB=1
 | `GOOGLE_MODEL` | Modelo de Gemini. Por defecto, `gemini-2.5-flash`. |
 | `BLOB_READ_WRITE_TOKEN` | Token del almacén de Vercel Blob para la subida directa desde el navegador. |
 | `NEXT_PUBLIC_SUBIDA_BLOB` | Con valor `1`, el cliente sube los PDF a Vercel Blob y envía solo las URL al análisis. |
+| `NEXT_PUBLIC_BLOB_ACCESS` | Tipo de acceso del almacén Blob: `private` (por defecto, recomendado por contener datos personales) o `public`. Debe coincidir con la configuración del almacén; si no coincide, Vercel rechaza la subida y, tras los reintentos del SDK, la aplicación muestra un error (como máximo a los 5 minutos por archivo). |
 
 Sin `BLOB_READ_WRITE_TOKEN` y `NEXT_PUBLIC_SUBIDA_BLOB=1`, el cliente envía los PDF directamente en un `FormData` multipart: es suficiente en local, pero en Vercel queda limitado a unos 4,5 MB por petición.
 
@@ -77,11 +78,11 @@ Acepta dos formatos:
   ```json
   {
     "tipoTrabajo": "…",
-    "archivos": [{ "url": "https://….public.blob.vercel-storage.com/expedientes/…pdf", "nombre": "…", "tamanoBytes": 123456 }]
+    "archivos": [{ "url": "https://<almacén>.private.blob.vercel-storage.com/expedientes/…pdf", "nombre": "…", "tamanoBytes": 123456 }]
   }
   ```
 
-  Solo se admiten URL de `*.public.blob.vercel-storage.com`. Los blobs se borran al terminar el análisis.
+  Solo se admiten URL del almacén propio (`<almacén>.private.blob.vercel-storage.com` o `<almacén>.public.blob.vercel-storage.com`, donde `<almacén>` sale de `BLOB_READ_WRITE_TOKEN`). Los blobs privados se descargan con el token del servidor, que nunca se envía a otros hosts. Los blobs se borran al terminar el análisis.
 
 - **Multipart `FormData`**: campo `tipoTrabajo` y campo `archivos` repetido por cada PDF.
 
