@@ -16,7 +16,8 @@ import type { TipoTrabajo } from '@/lib/visado-schema';
  */
 
 export const runtime = 'nodejs';
-export const maxDuration = 60;
+// Máximo con Fluid Compute en Vercel; la llamada a Gemini se corta antes (LIMITE_IA_MS = 240 s).
+export const maxDuration = 300;
 
 const MAX_ARCHIVOS = 30;
 const MAX_BYTES_DESCARGA = 25 * 1024 * 1024;

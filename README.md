@@ -33,7 +33,7 @@ Crea un fichero `.env.local` en la raíz con las variables de la tabla siguiente
 
 ```bash
 GOOGLE_GENERATIVE_AI_API_KEY=
-GOOGLE_MODEL=gemini-2.5-flash
+GOOGLE_MODEL=gemini-3.8-flash
 BLOB_READ_WRITE_TOKEN=
 NEXT_PUBLIC_SUBIDA_BLOB=1
 ```
@@ -43,7 +43,7 @@ NEXT_PUBLIC_SUBIDA_BLOB=1
 | Variable | Uso |
 |---|---|
 | `GOOGLE_GENERATIVE_AI_API_KEY` | Clave de Google Gemini. Sin ella, el análisis ejecuta igualmente las comprobaciones formales deterministas y marca los apartados como dudosos. |
-| `GOOGLE_MODEL` | Modelo de Gemini. Por defecto, `gemini-2.5-flash`. |
+| `GOOGLE_MODEL` | Modelo de Gemini. Por defecto, `gemini-3.8-flash`. |
 | `BLOB_READ_WRITE_TOKEN` | Token del almacén de Vercel Blob para la subida directa desde el navegador. |
 | `NEXT_PUBLIC_SUBIDA_BLOB` | Con valor `1`, el cliente sube los PDF a Vercel Blob y envía solo las URL al análisis. |
 | `NEXT_PUBLIC_BLOB_ACCESS` | Tipo de acceso del almacén Blob: `private` (por defecto, recomendado por contener datos personales) o `public`. Debe coincidir con la configuración del almacén; si no coincide, Vercel rechaza la subida y, tras los reintentos del SDK, la aplicación muestra un error (como máximo a los 5 minutos por archivo). |
