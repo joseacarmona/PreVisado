@@ -1,5 +1,9 @@
 // Extracción de texto de los PDF del expediente (solo servidor).
 // Únicamente obtiene texto por página y metadatos formales; no evalúa contenido técnico.
+// Debe importarse antes que pdf-parse: define DOMMatrix/Path2D/ImageData con @napi-rs/canvas en Node y
+// expone el worker de pdf.js embebido. Con importaciones estáticas, el empaquetado de Vercel incluye
+// ambas dependencias (las cargas dinámicas de pdf.js no se detectan y la función falla al arrancar).
+import { CanvasFactory, getData } from 'pdf-parse/worker';
 import { PDFParse } from 'pdf-parse';
 import type { ArchivoAnalizable, PaginaTexto } from './comprobaciones-formales';
 
@@ -72,7 +76,8 @@ export async function extraerPdf(bytes: Uint8Array, nombre: string): Promise<Arc
   }
 
   // pdf.js puede transferir (desvincular) el búfer recibido: se le entrega una copia.
-  const parser = new PDFParse({ data: bytes.slice() });
+  PDFParse.setWorker(getData());
+  const parser = new PDFParse({ data: bytes.slice(), CanvasFactory });
   let paginas: PaginaTexto[];
   try {
     const resultado = await parser.getText();
