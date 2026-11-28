@@ -11,7 +11,7 @@ El resultado es orientativo y no sustituye al visado colegial.
 
 ## Stack
 
-- Next.js 15 (App Router) y React 19, TypeScript estricto.
+- Next.js 16 (App Router) y React 19, TypeScript estricto.
 - Tailwind CSS v4 y `lucide-react`.
 - Vercel AI SDK (`ai`) con Google Gemini (`@ai-sdk/google`) y salida estructurada validada con `zod`.
 - `pdf-parse` (solo en el servidor) para la extracción de texto.

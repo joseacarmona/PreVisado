@@ -8,7 +8,7 @@ Consiste en una aplicación web *mobile-first* que actúa como **Asistente de Pr
 - **QUÉ NO HACE (PROHIBIDO):** Jamás debe evaluar cálculos estructurales, cumplimiento técnico de instalaciones, diseño arquitectónico ni emitir juicios técnicos de fondo. Cualquier prompt o lógica generada debe respetar este límite legal y funcional.
 
 ## 2. Stack Tecnológico y Convenciones
-- **Framework:** Next.js 14/15 (App Router) con TypeScript estricto (`strict: true`).
+- **Framework:** Next.js 16 (App Router) con TypeScript estricto (`strict: true`).
 - **Estilos:** Tailwind CSS (enfoque *mobile-first*, sin tablas anchas que rompan el viewport móvil).
 - **IA y Salidas Estructuradas:** Vercel AI SDK (`ai`) con Google Gemini como proveedor de LLM (`@ai-sdk/google`) combinado con `zod` (`generateObject`). No usar respuestas en texto plano sin esquema.
 - **Procesamiento PDF:** `pdf-parse` ejecutado únicamente en el servidor (API Routes / Server Actions).
