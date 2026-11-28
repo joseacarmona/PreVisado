@@ -16,14 +16,14 @@ Aplicación web mobile-first que comprueba solo la corrección formal e integrid
 
 | ID | Specs | Ruta | Estado | Commit |
 |---|---|---|---|---|
-| T1 | S2, S4 | inline | hecho | 08682d6 |
-| T2 | S1 | inline | hecho | 2ae1411 |
-| T3 | S1, S5, S6 | inline | hecho | 74101c5 |
-| T4 | S1, S7 | gentle-ai-worker (paralelo con T5) | hecho | f8ce54a |
-| T5 | S1, S7 | gentle-ai-worker (paralelo con T4) | hecho | f067dab |
-| T6 | S1, S3, S4, S7 | gentle-ai-worker · Risk item 2 → verify | hecho | b5d1928, b978180 |
-| T7 | S2, S6, S7 | gentle-ai-worker | hecho | f338db0 |
-| T8 | S1, S2 | gentle-ai-worker | hecho | e57f53a |
+| T1 | S2, S4 | inline | hecho | 1167995 |
+| T2 | S1 | inline | hecho | 1167995 |
+| T3 | S1, S5, S6 | inline | hecho | 1167995 |
+| T4 | S1, S7 | gentle-ai-worker (paralelo con T5) | hecho | 1167995 |
+| T5 | S1, S7 | gentle-ai-worker (paralelo con T4) | hecho | 1167995 |
+| T6 | S1, S3, S4, S7 | gentle-ai-worker · Risk item 2 → verify | hecho | 1167995 |
+| T7 | S2, S6, S7 | gentle-ai-worker | hecho | 1167995 |
+| T8 | S1, S2 | gentle-ai-worker | hecho | 1167995 |
 
 - **T1** Base Next.js 15 (App Router, TS `strict`), Tailwind, Vitest, `lucide-react`.
 - **T2** `src/lib/visado-schema.ts`: esquemas Zod del informe y cálculo determinista del semáforo.
@@ -51,3 +51,4 @@ Aplicación web mobile-first que comprueba solo la corrección formal e integrid
 - **L10** La política de seguridad del entorno bloqueó crear `.env.example`; las variables se documentan en el README (bloque para `.env.local`). Suite tras T6/T8: 70/70 tests, tsc y eslint OK.
 - **L11** Evaluación RDD de 61d1ebd..e57f53a: riesgo alto (escalado por el item 2), revisión nativa no debida (por debajo del presupuesto); plan: autoverificación del worker + verificador independiente (gentle-ai-verify sobre b5d1928).
 - **L12** gentle-ai-verify sobre b5d1928: PASS (S1, S3, S7 cumplidos; S4 cumplido en código, build de Vercel sin comprobar). Corregidos en b978180: F1 (blobs sin borrar con cuerpo JSON inválido; test RED→GREEN) y F3 (/api/subida reenviaba mensajes internos). Pendientes como mejora: F2 limpieza programada de blobs abandonados y restringir el borrado al almacén propio; F4 sin autenticación ni límite de peticiones en /api/analizar y /api/subida; F5 multipart leído entero antes de comprobar tamaños (solo local). Suite: 71/71, tsc y eslint OK.
+- **L13** El usuario reinició el repositorio git: el historial por tareas y la rama `feat/previsado-mvp` se sustituyeron por un único commit `1167995 Initial commit` en `main` (ya en `origin/main`). La tabla de tareas apunta a ese commit; los identificadores citados en entradas anteriores del Log son históricos y ya no existen. Comprobado tras el reinicio: 39 archivos, 71/71 tests, tsc y eslint OK.
