@@ -1,4 +1,4 @@
-import { generateObject } from 'ai';
+import { generateText, Output } from 'ai';
 import { google } from '@ai-sdk/google';
 import { RespuestaIASchema } from './visado-schema';
 import type { RespuestaIA } from './visado-schema';
@@ -17,13 +17,14 @@ export function crearGeneradorGemini(): GeneradorIA | null {
   if (!process.env.GOOGLE_GENERATIVE_AI_API_KEY) return null;
   const modelo = process.env.GOOGLE_MODEL || MODELO_POR_DEFECTO;
   return async ({ system, prompt }) => {
-    const { object } = await generateObject({
+    // AI SDK 7: `generateObject` está obsoleto; la salida estructurada se pide con `output`.
+    const { output } = await generateText({
       model: google(modelo),
-      schema: RespuestaIASchema,
-      system,
+      output: Output.object({ schema: RespuestaIASchema }),
+      instructions: system,
       prompt,
       temperature: 0,
     });
-    return object;
+    return output;
   };
 }

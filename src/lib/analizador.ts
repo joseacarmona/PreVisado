@@ -33,6 +33,23 @@ export const AVISO_IA_NO_DISPONIBLE =
   'Análisis con IA no disponible: los apartados no se han podido localizar automáticamente y figuran como dudosos. ' +
   'Revíselos manualmente; las comprobaciones formales deterministas sí se han realizado.';
 const OBSERVACION_NO_EVALUADO = 'El análisis automático no ha evaluado este apartado';
+const MAX_MENSAJE_ERROR = 300;
+
+/**
+ * Resume un error del proveedor de IA para el registro: tipo, código HTTP y mensaje recortado.
+ * No incluye cuerpos de respuesta, texto generado ni prompts (podrían contener datos personales del PDF),
+ * y enmascara cualquier valor que coincida con la clave de API.
+ */
+export function describirErrorIA(error: unknown): string {
+  if (!(error instanceof Error)) return typeof error;
+  const codigo = (error as { statusCode?: unknown }).statusCode;
+  // Se enmascara la clave antes de recortar, para que no quede media clave en el límite del recorte.
+  let mensaje = error.message;
+  const clave = process.env.GOOGLE_GENERATIVE_AI_API_KEY;
+  if (clave) mensaje = mensaje.split(clave).join('***');
+  mensaje = mensaje.replace(/\s+/g, ' ').slice(0, MAX_MENSAJE_ERROR);
+  return `${error.name}${typeof codigo === 'number' ? ` (HTTP ${codigo})` : ''}: ${mensaje}`;
+}
 const OBSERVACION_SIN_IA = 'Análisis con IA no disponible: revise manualmente la presencia de este apartado.';
 
 const DATOS_VACIOS: DatosIdentificativos = {
@@ -162,11 +179,14 @@ export async function analizarExpediente({
   const avisos: string[] = [];
 
   let respuesta: RespuestaIA | null = null;
-  if (generador) {
+  if (!generador) {
+    console.error('[analizador] Análisis con IA desactivado: falta GOOGLE_GENERATIVE_AI_API_KEY.');
+  } else {
     try {
       respuesta = await generador({ system: construirSystemPrompt(), prompt: construirPrompt(tipo, archivos, catalogo) });
-    } catch {
-      // No se registran ni se propagan los detalles del error (podrían contener datos sensibles).
+    } catch (error) {
+      // Diagnóstico mínimo para el registro del servidor; nunca llega al usuario.
+      console.error('[analizador] Fallo del análisis con IA:', describirErrorIA(error));
       respuesta = null;
     }
   }
