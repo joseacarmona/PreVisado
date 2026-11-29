@@ -131,4 +131,4 @@ Los PDF de un expediente contienen datos personales (promotor, técnicos, emplaz
 
 - La firma digital solo se detecta por indicios; no se valida criptográficamente.
 - El texto de las hojas de planos puede extraerse de forma deficiente.
-- En Windows, `next build` local compila y pasa lint y tipos, pero ha fallado al generar las páginas estáticas con `spawn UNKNOWN` (véase el registro L6 en `odd/tasks/previsado-mvp.md`).
+- En Windows, `next build` local compila y pasa lint y tipos, pero ha fallado al generar las páginas estáticas con `spawn UNKNOWN` con versiones obsoletas de Next.js
